@@ -308,14 +308,14 @@ if __name__ == '__main__':
       print('SEPERATE PASS..')
       print(f"CHORUS_MODE: {chorus_mode}")
       if chorus_mode == 3:
-        chorus_target = os.path.join(rvc_dir, 'rvc_chorus.mp3')
+        chorus_target = os.path.join(rvc_dir, 'rvc_chorus.wav')
       if chorus_mode == 0:
-        shutil.copy2(os.path.join(keep_dir, 'sep_vocal_mixed.mp3'), vocal_target)
+        shutil.copy2(os.path.join(keep_dir, 'sep_vocal_mixed.wav'), vocal_target)
       else:
-        shutil.copy2(os.path.join(keep_dir, 'sep_vocal.mp3'), vocal_target)
-      shutil.copy2(os.path.join(keep_dir, 'sep_chorus.mp3'), chorus_target)
-      pitch_song_new(os.path.join(keep_dir, 'sep_inst.mp3'), inst_target, pitch_other, os.path.join(output_dir, f"{song_filename}_Inst.wav"))
-  
+        shutil.copy2(os.path.join(keep_dir, 'sep_vocal.wav'), vocal_target)
+      shutil.copy2(os.path.join(keep_dir, 'sep_chorus.wav'), chorus_target)
+      pitch_song_new(os.path.join(keep_dir, 'sep_inst.wav'), inst_target, pitch_other, os.path.join(output_dir, f"{song_filename}_Inst.mp3"))
+
     elif sep_mode is False:
       print("SEPERATE FALSE..")
       vocal_target = input_path
