@@ -137,13 +137,11 @@ def sep_song_v2(song_path, vocal_output_path, inst_output_path, chorus_out_path,
 
   print(f"[SEP] Separation is Done.")
 
-def pitch_song_new(input_pitch, output_pitch, pitch_sgs, final_output):
-  # 삼겹살 * 1.2 = 반키 # (samgyeopsal * 1.2 = semiton)
-  # 10 삼겹살 = 1 옥타브 # (10 samgyeopsal = 1 octarve)
+def pitch_song_new(input_pitch, output_pitch, pitch_st, final_output):
   
   print("[PITCH] Pitch start")
   
-  if pitch_sgs == 0:
+  if pitch_st == 0:
     shutil.copy2(input_pitch, output_pitch)
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", input_pitch, "-codec:a", "libmp3lame", "-b:a", "320k", "-y", final_output], check=True)
     print(f"[PITCH] Skip, no need change")
@@ -153,7 +151,7 @@ def pitch_song_new(input_pitch, output_pitch, pitch_sgs, final_output):
     probe_cmd = ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "default=noprint_wrappers=1:nokey=1", input_pitch]
     orig_sr = int(subprocess.check_output(probe_cmd).decode().strip())
 
-    pitch_factor = 2 ** (pitch_sgs / 10)
+    pitch_factor = 2 ** (pitch_st / 12)
     inv_factor = 1.0 / pitch_factor
     atempo_filters = []
     while inv_factor > 2.0:
@@ -343,10 +341,10 @@ if __name__ == '__main__':
         rvc_vocal_path = os.path.join(rvc_models_path, filename)
         break
     
-    rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, vocal_target, rvc_output_path, pitch_vocal * 1.2, args.rvc_method, 3, args.rms_rate, 0.33, 128)
+    rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, vocal_target, rvc_output_path, pitch_vocal, args.rvc_method, 3, args.rms_rate, 0.33, 128)
     
     if (chorus_mode == 3):
-      rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, chorus_target, rvc_chorus_path, pitch_vocal * 1.2, args.rvc_method, 3, args.rms_rate, 0.33, 128)
+      rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, chorus_target, rvc_chorus_path, pitch_vocal, args.rvc_method, 3, args.rms_rate, 0.33, 128)
       chorus_target = rvc_chorus_path
     
     new_merge_song(rvc_output_path, inst_target, chorus_target, output_path2, vocal_sound, other_sound, sep_mode, chorus_mode)
