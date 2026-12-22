@@ -9,11 +9,10 @@ pyworld==0.3.4
 torchcrepe
 torchfcpe
 pytubefix
-torch==2.6.0+cu118
+torch==2.6.0
 ffmpeg-python>=0.2.0
 torchvision
-torchaudio==2.6.0+cu118
---extra-index-url https://download.pytorch.org/whl/cu118
+torchaudio==2.6.0
 transformers
 huggingface_hub
 soxr
