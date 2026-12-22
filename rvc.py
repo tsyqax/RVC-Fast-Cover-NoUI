@@ -219,7 +219,7 @@ def rvc_infer(index_path, index_rate, input_path, output_path, pitch_change, f0_
     f0_method = 'rmvpe'
   
   print(f"[INFER] Starting inference using model: {os.path.basename(rvc_model_path)}")
-  print(f" > Target: {os.path.basename(output_path)} | Pitch: {pitch_change:+} sgs | F0: {f0_method} (Idx: {index_rate}) | SR: {tgt_sr}Hz")
+  print(f" > Target: {os.path.basename(output_path)} | Pitch: {pitch_change:+} st | F0: {f0_method} (Idx: {index_rate}) | SR: {tgt_sr}Hz")
 
   audio = load_audio(input_path, 16000)
   times = [0, 0, 0]
