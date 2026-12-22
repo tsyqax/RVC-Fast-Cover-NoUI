@@ -166,7 +166,7 @@ def pitch_song_new(input_pitch, output_pitch, pitch_st, final_output):
     
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", input_pitch, "-filter:a", filter_string, "-y", output_pitch], check=True)
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", output_pitch, "-codec:a", "libmp3lame", "-b:a", "320k", "-y", final_output], check=True)
-    print(f"[PITCH] Changing to {pitch_sgs} sgs is done.")
+    print(f"[PITCH] Changing to {pitch_st} is done.")
   except Exception as e:
     print(f"[PITCH] Error, due to {e}")
     raise
