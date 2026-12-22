@@ -91,7 +91,7 @@ def sep_song_v2(song_path, vocal_output_path, inst_output_path, chorus_out_path,
   sep_path = os.path.join(os.getcwd(), 'separated', 'uvr5_mdx')
   os.makedirs(sep_path, exist_ok=True)
   
-  separator = Separator(output_dir=sep_path, output_format="MP3", model_file_dir=os.path.join(os.getcwd(), "assets", "mdx", "models", "MDXNet"), log_level=30)
+  separator = Separator(output_dir=sep_path, output_format="WAV", model_file_dir=os.path.join(os.getcwd(), "assets", "mdx", "models", "MDXNet"), log_level=30)
   
   # 1st separate
   #separator.output_names = {"Vocals": "sep_vocal_mixed", "Instrumental": "sep_inst"}
@@ -104,8 +104,8 @@ def sep_song_v2(song_path, vocal_output_path, inst_output_path, chorus_out_path,
   print(f"vocal_mixed: {vocal_mixed}")
   print(f"instis: {instis}")
 
-  shutil.copy2(instis, os.path.join(keep_dir, "sep_inst.mp3"))
-  shutil.copy2(vocal_mixed, os.path.join(keep_dir, "sep_vocal_mixed.mp3"))
+  shutil.copy2(instis, os.path.join(keep_dir, "sep_inst.wav"))
+  shutil.copy2(vocal_mixed, os.path.join(keep_dir, "sep_vocal_mixed.wav"))
   pitch_song_new(instis, inst_output_path, pitch_other, os.path.join(final_output_dir, f"{song_filename}_Inst.mp3"))
   
   if chorus_mode == 0:
@@ -123,8 +123,8 @@ def sep_song_v2(song_path, vocal_output_path, inst_output_path, chorus_out_path,
   print(f"main_vocal: {main_vocal}")
   print(f"chorus_sound: {chorus_sound}")
   
-  shutil.copy2(main_vocal, os.path.join(keep_dir, "sep_vocal.mp3"))
-  shutil.copy2(chorus_sound, os.path.join(keep_dir, "sep_chorus.mp3"))
+  shutil.copy2(main_vocal, os.path.join(keep_dir, "sep_vocal.wav"))
+  shutil.copy2(chorus_sound, os.path.join(keep_dir, "sep_chorus.wav"))
 
   if chorus_mode >= 2:
     shutil.move(chorus_sound, chorus_out_path) # merge
@@ -137,24 +137,35 @@ def sep_song_v2(song_path, vocal_output_path, inst_output_path, chorus_out_path,
 
   print(f"[SEP] Separation is Done.")
 
-def pitch_song_new(input_pitch, output_pitch, pitch_sgs, final_output):
-  # 삼겹살 * 1.2 = 반키 # (samgyeopsal * 1.2 = semiton)
-  # 10 삼겹살 = 1 옥타브 # (10 samgyeopsal = 1 octarve)
+def pitch_song_new(input_pitch, output_pitch, pitch_st, final_output):
   
   print("[PITCH] Pitch start")
   
-  if pitch_sgs == 0:
+  if pitch_st == 0:
     shutil.copy2(input_pitch, output_pitch)
-    shutil.copy2(input_pitch, final_output)
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", input_pitch, "-codec:a", "libmp3lame", "-b:a", "320k", "-y", final_output], check=True)
     print(f"[PITCH] Skip, no need change")
     return
 
   try:
-    pitch_factor = 2 ** (pitch_sgs / 10)
-    filter_string = f"asetrate=44100*{pitch_factor},atempo=1/{pitch_factor},aresample=44100"
-    pitch_command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", input_pitch, "-filter:a", filter_string, "-b:a", "192k", "-y", output_pitch]
-    subprocess.run(pitch_command, check=True)
-    shutil.copy2(output_pitch, final_output)
+    probe_cmd = ["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "default=noprint_wrappers=1:nokey=1", input_pitch]
+    orig_sr = int(subprocess.check_output(probe_cmd).decode().strip())
+
+    pitch_factor = 2 ** (pitch_st / 12)
+    inv_factor = 1.0 / pitch_factor
+    atempo_filters = []
+    while inv_factor > 2.0:
+      atempo_filters.append("atempo=2.0")
+      inv_factor /= 2.0
+    while inv_factor < 0.5:
+      atempo_filters.append("atempo=0.5")
+      inv_factor /= 0.5
+    atempo_filters.append(f"atempo={inv_factor}")
+
+    filter_string = f"asetrate={orig_sr}*{pitch_factor},{','.join(atempo_filters)},aresample={orig_sr}:resampler=soxr:precision=28"
+    
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", input_pitch, "-filter:a", filter_string, "-y", output_pitch], check=True)
+    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", output_pitch, "-codec:a", "libmp3lame", "-b:a", "320k", "-y", final_output], check=True)
     print(f"[PITCH] Changing to {pitch_sgs} sgs is done.")
   except Exception as e:
     print(f"[PITCH] Error, due to {e}")
@@ -186,14 +197,14 @@ def new_merge_song(vocal_path, inst_path, chorus_path, output_path, vocal_sound,
 
     if sep_mode is True and other_sound > 0:
       if use_chorus:
-        filter_str = f"[0:a]volume={v_vol}[v]; [1:a]volume={i_vol}[i]; [2:a]volume={c_vol}[c]; [v][i][c]amix=inputs=3:duration=longest:normalize=0,alimiter=limit=0.97:level=0"
-        merge_command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", vocal_path, "-i", inst_path, "-i", chorus_path, "-filter_complex", filter_str, "-codec:a", "libmp3lame", "-b:a", "192k", "-y", output_path]
+        filter_str = f"[0:a]aresample=44100:resampler=soxr,volume={v_vol}[v]; [1:a]aresample=44100:resampler=soxr,volume={i_vol}[i]; [2:a]aresample=44100:resampler=soxr,volume={c_vol}[c]; [v][i][c]amix=inputs=3:duration=longest:normalize=0,alimiter=limit=0.97:attack=5:release=50:level=0"
+        merge_command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", vocal_path, "-i", inst_path, "-i", chorus_path, "-filter_complex", filter_str, "-codec:a", "libmp3lame", "-b:a", "320k", "-y", output_path]
       else:
-        filter_str = f"[0:a]volume={v_vol}[v]; [1:a]volume={i_vol}[i]; [v][i]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.97:level=0"
-        merge_command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", vocal_path, "-i", inst_path, "-filter_complex", filter_str, "-codec:a", "libmp3lame", "-b:a", "192k", "-y", output_path]
+        filter_str = f"[0:a]aresample=44100:resampler=soxr,volume={v_vol}[v]; [1:a]aresample=44100:resampler=soxr,volume={i_vol}[i]; [v][i]amix=inputs=2:duration=longest:normalize=0,alimiter=limit=0.97:attack=5:release=50:level=0"
+        merge_command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", vocal_path, "-i", inst_path, "-filter_complex", filter_str, "-codec:a", "libmp3lame", "-b:a", "320k", "-y", output_path]
     else:
-      filter_str = f"volume={v_vol},alimiter=limit=0.97:level=0"
-      merge_command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", vocal_path, "-filter:a", filter_str, "-codec:a", "libmp3lame", "-b:a", "192k", "-y", output_path]
+      filter_str = f"aresample=44100:resampler=soxr,volume={v_vol},alimiter=limit=0.97:attack=5:release=50:level=0"
+      merge_command = ["ffmpeg", "-hide_banner", "-loglevel", "warning", "-i", vocal_path, "-filter:a", filter_str, "-codec:a", "libmp3lame", "-b:a", "320k", "-y", output_path]
 
     subprocess.run(merge_command, check=True)
     print("[MERGE] Done.")
@@ -241,11 +252,11 @@ if __name__ == '__main__':
 
     os.makedirs(input_dir, exist_ok=True)
 
-    rvc_output_path = os.path.join(merge_dir, 'mer_vocal.mp3')
-    rvc_chorus_path = os.path.join(merge_dir, 'mer_chorus.mp3')
-    inst_target = os.path.join(merge_dir, 'mer_inst.mp3')
-    chorus_target = os.path.join(merge_dir, 'mer_chorus.mp3')
-    vocal_target = os.path.join(rvc_dir, 'rvc_vocal.mp3')
+    rvc_output_path = os.path.join(merge_dir, 'mer_vocal.wav')
+    rvc_chorus_path = os.path.join(merge_dir, 'mer_chorus.wav')
+    inst_target = os.path.join(merge_dir, 'mer_inst.wav')
+    chorus_target = os.path.join(merge_dir, 'mer_chorus.wav')
+    vocal_target = os.path.join(rvc_dir, 'rvc_vocal.wav')
 
     # input (copy)
     if 'https://' in args.input or 'http://' in args.input: # yt
@@ -273,7 +284,7 @@ if __name__ == '__main__':
     
     try:
       song_id = songs[str(song_name)]
-      exist_check = os.path.exists(os.path.join(os.getcwd(), 'keep', song_id, 'sep_inst.mp3'))
+      exist_check = os.path.exists(os.path.join(os.getcwd(), 'keep', song_id, 'sep_inst.wav'))
       print(f"found Key: {song_id}")
     except KeyError:
       song_id = str(uuid.uuid4()).split('-')[0]
@@ -295,21 +306,21 @@ if __name__ == '__main__':
       print('SEPERATE PASS..')
       print(f"CHORUS_MODE: {chorus_mode}")
       if chorus_mode == 3:
-        chorus_target = os.path.join(rvc_dir, 'rvc_chorus.mp3')
+        chorus_target = os.path.join(rvc_dir, 'rvc_chorus.wav')
       if chorus_mode == 0:
-        shutil.copy2(os.path.join(keep_dir, 'sep_vocal_mixed.mp3'), vocal_target)
+        shutil.copy2(os.path.join(keep_dir, 'sep_vocal_mixed.wav'), vocal_target)
       else:
-        shutil.copy2(os.path.join(keep_dir, 'sep_vocal.mp3'), vocal_target)
-      shutil.copy2(os.path.join(keep_dir, 'sep_chorus.mp3'), chorus_target)
-      pitch_song_new(os.path.join(keep_dir, 'sep_inst.mp3'), inst_target, pitch_other, os.path.join(output_dir, f"{song_filename}_Inst.mp3"))
-  
+        shutil.copy2(os.path.join(keep_dir, 'sep_vocal.wav'), vocal_target)
+      shutil.copy2(os.path.join(keep_dir, 'sep_chorus.wav'), chorus_target)
+      pitch_song_new(os.path.join(keep_dir, 'sep_inst.wav'), inst_target, pitch_other, os.path.join(output_dir, f"{song_filename}_Inst.mp3"))
+
     elif sep_mode is False:
       print("SEPERATE FALSE..")
       vocal_target = input_path
     else:
       os.makedirs(keep_dir, exist_ok=True)
       if chorus_mode == 3:
-        chorus_target = os.path.join(rvc_dir, 'rvc_chorus.mp3')
+        chorus_target = os.path.join(rvc_dir, 'rvc_chorus.wav')
       sep_song_v2(input_path, vocal_target, inst_target, chorus_target, keep_dir, output_dir, song_filename, pitch_other, chorus_mode)
     
     if sep_mode is True:
@@ -330,10 +341,10 @@ if __name__ == '__main__':
         rvc_vocal_path = os.path.join(rvc_models_path, filename)
         break
     
-    rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, vocal_target, rvc_output_path, pitch_vocal * 1.2, args.rvc_method, 3, args.rms_rate, 0.33, 128)
+    rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, vocal_target, rvc_output_path, pitch_vocal, args.rvc_method, 3, args.rms_rate, 0.33, 128)
     
     if (chorus_mode == 3):
-      rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, chorus_target, rvc_chorus_path, pitch_vocal * 1.2, args.rvc_method, 3, args.rms_rate, 0.33, 128)
+      rvc_song(rvc_index_path, rvc_vocal_path, args.index_rate, chorus_target, rvc_chorus_path, pitch_vocal, args.rvc_method, 3, args.rms_rate, 0.33, 128)
       chorus_target = rvc_chorus_path
     
     new_merge_song(rvc_output_path, inst_target, chorus_target, output_path2, vocal_sound, other_sound, sep_mode, chorus_mode)
