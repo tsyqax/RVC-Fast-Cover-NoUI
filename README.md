@@ -40,8 +40,8 @@ python main.py --input "추론대상" --rvc-name "모델명" [ADDITIONAL_ARGUMEN
 | :--- | :--- | :--- | :--- | :--- |
 | `--input` | `-in` | `str` | *필수* | 오디오 입력 소스 (URL이나 경로) |
 | `--rvc-name` | `-rvc` | `str` | *필수* | 추론시킬 RVC 모델 이름 (폴더명) |
-| `--pitch-vocal` | `-p1` | `float` | `0` | 보컬 트랙에만 적용되는 피치 조정값 (단위: sgs) |
-| `--pitch-other` | `-p2` | `float` | `0` | 배경 반주 트랙에만 적용되는 피치 조정값 (단위: sgs) |
+| `--pitch-vocal` | `-p1` | `float` | `0` | 보컬 트랙에만 적용되는 피치 조정값 (단위: 반음) |
+| `--pitch-other` | `-p2` | `float` | `0` | 배경 반주 트랙에만 적용되는 피치 조정값 (단위: 반음) |
 | `--sep-mode` | `-sep` | `bool` | `True` | False인 경우 음원 분리 스킵|
 | `--index-rate` | `-irate`| `float` | `0.75` | 추론 시 인덱스 비율 |
 | `--rms-rate` | `-rms` | `float` | `0.8` | 원본의 소리를 얼마나 따라갈 것인가 |
@@ -49,9 +49,6 @@ python main.py --input "추론대상" --rvc-name "모델명" [ADDITIONAL_ARGUMEN
 | `--vocal-sound` | `-s1` | `int` | `100` | 보컬 소리 크기 |
 | `--other-sound` | `-s2` | `int` | `80` | 배경 반주 소리 크기 |
 | `--chorus-mode` | `-chr` | `[0, 1, 2, 3]` | `0` | 코러스 분리 모드 |
-
-* 10 sgs = 1 Octave = 12 Semiton
-* sgs는 삼겹살의 약자입니다
 
 #### 코러스 분리 모드
 0: 분리하지 않음 (메인 보컬로 추론)  
@@ -101,8 +98,8 @@ python main.py --input "SOURCE_PATH_OR_URL" --rvc-name "MODEL_NAME" [ADDITIONAL_
 | :--- | :--- | :--- | :--- | :--- |
 | `--input` | `-in` | `str` | *Required* | Audio input source (URL or local file path) |
 | `--rvc-name` | `-rvc` | `str` | *Required* | RVC model name for inference (Target folder name) |
-| `--pitch-vocal` | `-p1` | `float` | `0` | Pitch adjustment applied exclusively to the vocal track (Unit: sgs) |
-| `--pitch-other` | `-p2` | `float` | `0` | Pitch adjustment applied exclusively to the background instrumental track (Unit: sgs) |
+| `--pitch-vocal` | `-p1` | `float` | `0` | Pitch adjustment applied exclusively to the vocal track (Unit: semitone) |
+| `--pitch-other` | `-p2` | `float` | `0` | Pitch adjustment applied exclusively to the background instrumental track (Unit: semitone) |
 | `--sep-mode` | `-sep` | `bool` | `True` | Bypasses the audio separation step if set to False |
 | `--index-rate` | `-irate`| `float` | `0.75` | Index feature multiplier ratio used during inference |
 | `--rms-rate` | `-rms` | `float` | `0.8` | Determines how closely the output matches the original volume envelope |
@@ -111,8 +108,6 @@ python main.py --input "SOURCE_PATH_OR_URL" --rvc-name "MODEL_NAME" [ADDITIONAL_
 | `--other-sound` | `-s2` | `int` | `80` | Output volume level for the background instrumental track |
 | `--chorus-mode` | `-chr` | `[0, 1, 2, 3]` | `0` | Chorus separation mode routing logic |
 
-* **10 sgs = 1 Octave = 12 Semitones**
-* *`sgs` is an abbreviation for "Samgyeopsal" (Korean grilled pork belly).*
 
 #### Chorus Separation Modes (`--chorus-mode` / `-chr`)
 - `0`: **Disable** (No separation; infers directly from the main vocal).
